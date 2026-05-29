@@ -3,7 +3,7 @@ class Database {
     private static $conn = null;
     private function __construct() {
         $dbname = 'homestaybooking'; 
-        $host = '127.0.0.1';
+        $host = '127.0.0.1:3307';
         $username = 'root';
         $password = '';
 

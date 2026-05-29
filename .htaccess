@@ -1,0 +1,9 @@
+RewriteEngine On
+RewriteBase /Web_bookinghomestay/
+
+# Nếu URL gõ vào không phải là một file ảnh, file css hoặc folder thật
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+
+# Đẩy toàn bộ đường dẫn ra sau biến ?url= của file index.php
+RewriteRule ^(.*)$ index.php?url=$1 [QSA,L]

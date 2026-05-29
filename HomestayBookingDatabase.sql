@@ -22,7 +22,7 @@ CREATE TABLE `users` (
 -- Thêm dữ liệu mẫu tài khoản hệ thống
 INSERT INTO `users` (`id`, `username`, `password`, `full_name`, `email`, `role`) VALUES
 (1, 'Quang', 'password123', 'Nguyễn Văn Quang', 'quang@gmail.com', 'admin'),
-(2, 'Nhu', 'password123', 'Hoàng Như Lê', 'nhule@gmail.com', 'user'),
+(2, 'Nhu', 'password123', 'Hoàng Nhu Lê', 'nhule@gmail.com', 'user'),
 (3, 'Dien', 'password123', 'Trần Văn Điện', 'dien@gmail.com', 'user'),
 (4, 'Minh', 'password123', 'Vũ Bình Minh', 'minh@gmail.com', 'user'),
 (5, 'Thanh', 'password123', 'Nguyễn Chí Thanh', 'thanh@gmail.com', 'user');
@@ -215,3 +215,25 @@ COMMIT;
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
 /*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
+
+-- 1. Cập nhật lại các trạng thái của đơn đặt phòng để quản lý vận hành thời gian thực
+ALTER TABLE `bookings` 
+MODIFY COLUMN `status` ENUM('pending', 'confirmed', 'checked_in', 'checked_out', 'cancelled') DEFAULT 'pending';
+
+-- 2. Đảm bảo bảng payments có trường created_at hoặc paid_at để thống kê theo thời gian
+ALTER TABLE `payments` ADD COLUMN `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP();
+
+-- 3. Tạo VIEW nâng cao: Thống kê doanh thu theo từng tháng trong năm hiện tại (Phục vụ biểu đồ Line Chart)
+CREATE OR REPLACE VIEW `vw_monthly_revenue_analytics` AS
+SELECT 
+    m.month AS revenue_month,
+    IFNULL(SUM(p.amount), 0) AS total_revenue
+FROM (
+    SELECT 1 AS month UNION SELECT 2 UNION SELECT 3 UNION SELECT 4 
+    UNION SELECT 5 UNION SELECT 6 UNION SELECT 7 UNION SELECT 8 
+    UNION SELECT 9 UNION SELECT 10 UNION SELECT 11 UNION SELECT 12
+) m
+LEFT JOIN `bookings` b ON MONTH(b.check_in) = m.month AND YEAR(b.check_in) = YEAR(CURRENT_DATE()) AND b.status IN ('confirmed', 'checked_in', 'checked_out')
+LEFT JOIN `payments` p ON b.id = p.booking_id AND p.status = 'success'
+GROUP BY m.month
+ORDER BY m.month ASC;
